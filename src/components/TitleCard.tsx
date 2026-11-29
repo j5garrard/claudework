@@ -51,6 +51,7 @@ export default function TitleCard({ card, profileId, profiles, onChange, onSeen,
     card.mediaType === "tv" ? "Series" : "Movie",
     card.mediaType === "movie" && card.runtime ? `${card.runtime} min` : null,
     card.mediaType === "tv" && card.seasons ? `${card.seasons} season${card.seasons > 1 ? "s" : ""}` : null,
+    card.language,
   ].filter(Boolean);
 
   return (
@@ -83,6 +84,11 @@ export default function TitleCard({ card, profileId, profiles, onChange, onSeen,
         </div>
         <p className="mt-0.5 text-xs text-[var(--muted)]">{meta.join(" · ")}</p>
         {card.genres.length > 0 && <p className="mt-0.5 text-xs text-[var(--muted)]">{card.genres.slice(0, 3).join(", ")}</p>}
+        {card.cast?.length > 0 && (
+          <p className="mt-0.5 text-xs text-[var(--muted)]">
+            <span className="font-medium">Starring</span> {card.cast.slice(0, compact ? 2 : 4).join(", ")}
+          </p>
+        )}
         {card.nyt && (
           <a
             href={card.nyt.url}
