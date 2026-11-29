@@ -17,6 +17,8 @@ export const titles = sqliteTable("titles", {
   cast: text("cast", { mode: "json" }).$type<string[]>(),
   directors: text("directors", { mode: "json" }).$type<string[]>(),
   keywords: text("keywords", { mode: "json" }).$type<string[]>(),
+  /** ISO 639-1 code from TMDB, e.g. "ko". */
+  originalLanguage: text("original_language"),
   detailsAt: integer("details_at"),
   onNetflix: integer("on_netflix", { mode: "boolean" }),
   netflixCheckedAt: integer("netflix_checked_at"),

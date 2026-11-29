@@ -192,7 +192,7 @@ export async function ensureDetails(keys: string[], maxAgeMs = DAY): Promise<Map
   const now = Date.now();
   const stale = uniq.filter((k) => {
     const t = byKey.get(k);
-    return !t || !t.detailsAt || now - t.detailsAt > maxAgeMs || !t.netflixCheckedAt || now - t.netflixCheckedAt > maxAgeMs;
+    return !t || !t.detailsAt || !t.originalLanguage || now - t.detailsAt > maxAgeMs || !t.netflixCheckedAt || now - t.netflixCheckedAt > maxAgeMs;
   });
   await pool(stale, 8, async (key) => {
     try {
@@ -236,6 +236,7 @@ async function fetchDetails(key: string) {
     cast: (d.credits?.cast ?? []).slice(0, 8).map((c: { name: string }) => c.name),
     directors,
     keywords: kw.slice(0, 15).map((k) => k.name),
+    originalLanguage: d.original_language || null,
     detailsAt: now,
     onNetflix: flatrate.some((p) => NETFLIX_PROVIDERS.includes(p.provider_id)),
     netflixCheckedAt: now,

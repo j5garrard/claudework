@@ -68,6 +68,30 @@ export async function nytFor(keys: string[]) {
   return m;
 }
 
+// TMDB uses a few codes that aren't ISO 639-1 language names.
+const LANGUAGE_OVERRIDES: Record<string, string | null> = { cn: "Cantonese", xx: null, zh: "Mandarin" };
+let displayNames: Intl.DisplayNames | null | undefined;
+
+/** Turn a TMDB language code ("ko") into a readable name ("Korean"). */
+export function languageName(code: string | null | undefined): string | null {
+  if (!code) return null;
+  const c = code.toLowerCase();
+  if (c in LANGUAGE_OVERRIDES) return LANGUAGE_OVERRIDES[c];
+  if (displayNames === undefined) {
+    try {
+      displayNames = new Intl.DisplayNames(["en"], { type: "language" });
+    } catch {
+      displayNames = null;
+    }
+  }
+  try {
+    const name = displayNames?.of(c);
+    return name && name.toLowerCase() !== c ? name : c.toUpperCase();
+  } catch {
+    return c.toUpperCase();
+  }
+}
+
 /** Everything a title card needs. */
 export type Card = {
   key: string;
@@ -80,6 +104,10 @@ export type Card = {
   runtime: number | null;
   seasons: number | null;
   voteAverage: number | null;
+  /** Top-billed cast, in billing order. */
+  cast: string[];
+  /** Readable original language, e.g. "Korean". */
+  language: string | null;
   onNetflix: boolean | null;
   netflixCheckedAt: number | null;
   nyt: { url: string; headline: string; criticsPick: boolean } | null;
@@ -113,6 +141,8 @@ export async function cards(keys: string[], extra: Record<string, { why?: string
         runtime: t.runtime,
         seasons: t.seasons,
         voteAverage: t.voteAverage,
+        cast: (t.cast ?? []).slice(0, 4),
+        language: languageName(t.originalLanguage),
         onNetflix: t.onNetflix,
         netflixCheckedAt: t.netflixCheckedAt,
         nyt: n ? { url: n.url, headline: n.headline, criticsPick: n.criticsPick } : null,
