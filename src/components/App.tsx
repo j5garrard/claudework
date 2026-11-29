@@ -158,10 +158,14 @@ function ChatView({ profileId, mode, profiles, me }: { profileId: number; mode: 
   const [showSessions, setShowSessions] = useState(false);
   const [sessions, setSessions] = useState<Session[]>([]);
   const bottom = useRef<HTMLDivElement>(null);
+  // Bumped only when new chat content arrives (a sent message, streamed picks, a reply, or an opened session).
+  // Card taps (watchlist, ratings, seen) also change `messages`, but must not move the page.
+  const [follow, setFollow] = useState(0);
+  const scrollToEnd = () => setFollow((n) => n + 1);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, busy]);
+    if (follow) bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [follow]);
 
   const setFilter = <K extends keyof Filters>(k: K, v: Filters[K]) => {
     setFilters((f) => ({ ...f, [k]: v }));
@@ -178,6 +182,7 @@ function ChatView({ profileId, mode, profiles, me }: { profileId: number; mode: 
     setInput("");
     setMessages((m) => [...m, { role: "user", content: text, picks: [] }]);
     setBusy("Thinking…");
+    scrollToEnd();
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -202,7 +207,10 @@ function ChatView({ profileId, mode, profiles, me }: { profileId: number; mode: 
           buf = buf.slice(nl + 1);
           if (!line.trim()) continue;
           const ev = JSON.parse(line);
-          if (ev.type === "status") setBusy(ev.text);
+          if (ev.type === "status") {
+            setBusy(ev.text);
+            scrollToEnd();
+          }
           else if (ev.type === "error") throw new Error(ev.error);
           else if (ev.type === "pick") {
             // Show each card as soon as it's confirmed; the final result replaces this message.
@@ -212,10 +220,12 @@ function ChatView({ profileId, mode, profiles, me }: { profileId: number; mode: 
               if (last?.pending) return [...m.slice(0, -1), { ...last, picks: [...last.picks, ev.card] }];
               return [...m, { role: "assistant", content: "", picks: [ev.card], pending: true }];
             });
+            scrollToEnd();
           } else if (ev.type === "result") {
             setSessionId(ev.sessionId);
             setFilters(ev.filters);
             setMessages((m) => [...m.filter((x) => !x.pending), { role: "assistant", content: ev.message, picks: ev.picks }]);
+            scrollToEnd();
           }
         }
       }
@@ -242,6 +252,7 @@ function ChatView({ profileId, mode, profiles, me }: { profileId: number; mode: 
     const j = await api<{ messages: Msg[] }>(`/api/sessions/${id}`);
     setSessionId(id);
     setMessages(j.messages);
+    scrollToEnd();
     clearFilters();
     setShowSessions(false);
   };
